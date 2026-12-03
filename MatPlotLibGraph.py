@@ -167,6 +167,7 @@ def create_graph(
                 color=data_set.data_options.line_color,
                 label=f"{data_set.line_label + ": " if data_set.line_label != '' else ''}y = {res.slope:f}x + {res.intercept:f}   (R² = {res.rvalue ** 2:.3f})"
             )
+            plt.legend()
 
     # Invert x or y axes
     if graph.invert_x_axis:
@@ -178,7 +179,6 @@ def create_graph(
     plt.xlabel(graph.x_title)
     plt.ylabel(graph.y_title)
     plt.title(graph.graph_title)
-    plt.legend()
     plt.show()
 
 

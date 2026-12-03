@@ -1,6 +1,8 @@
+import sys
+import locale
+
 import numpy as np
 import openpyxl as pyxl
-import locale
 
 from matplotlib import pyplot as plt
 from data_classes.DataOptions import DataOptions
@@ -180,6 +182,39 @@ def create_graph(
     plt.show()
 
 
+def data_validation_checks():
+    """
+    This function runs validation checks for the graph data defined by the user.
+
+    :return: True if data checks passed, False if data validation issues were detected.
+    """
+
+    _data_check_passed = True
+    for graph_number, graph in enumerate(graphs):
+        for data_set_number, data_set in enumerate(graph.data_sets):
+            _x_rows_count = data_set.x_rows[1] + 1 - data_set.x_rows[0]
+            _y_rows_count = data_set.y_rows[1] + 1 - data_set.y_rows[0]
+            _xerr_rows_count = data_set.xerr_rows[1] + 1 - data_set.xerr_rows[0] if data_set.xerr_rows is not None else -1
+            _yerr_rows_count = data_set.yerr_rows[1] + 1 - data_set.yerr_rows[0] if data_set.xerr_rows is not None else -1
+
+            if _x_rows_count != _y_rows_count:
+                print(f"The number of data points for x_rows and y_rows do not match in graph {graph_number + 1}, data_set {data_set_number + 1}.")
+                print(f"x_rows: {_x_rows_count}, y_rows: {_y_rows_count}")
+                _data_check_passed = False
+
+            if _xerr_rows_count != -1 and _xerr_rows_count != _x_rows_count:
+                print(f"The number of error values for xerr_rows and x_rows do not match in graph {graph_number + 1}, data_set {data_set_number + 1}.")
+                print(f"xerr_rows: {_xerr_rows_count}, x_rows: {_x_rows_count}")
+                _data_check_passed = False
+
+            if _yerr_rows_count != -1 and _yerr_rows_count != _y_rows_count:
+                print(f"The number of data points for yerr_rows and y_rows do not match in graph {graph_number + 1}, data_set {data_set_number + 1}.")
+                print(f"yerr_rows: {_yerr_rows_count}, y_rows: {_y_rows_count}")
+                _data_check_passed = False
+
+    return _data_check_passed
+
+
 def __main__():
     """Graph all GraphData
 
@@ -189,6 +224,12 @@ def __main__():
 
     :return: void
     """
+
+    # Run data validation checks
+    _data_check_passed = data_validation_checks()
+    if not _data_check_passed:
+        print("Data validation failed. Exiting script.")
+        sys.exit(0)
 
     workbook = pyxl.load_workbook(input_file_path, data_only=True)
     worksheet = workbook.active

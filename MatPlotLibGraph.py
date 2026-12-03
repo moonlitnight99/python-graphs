@@ -67,9 +67,43 @@ graphs = [
 ]
 
 
+def append_worksheet_cell(
+        cell: Worksheet,
+        axis_list: list[float | int],
+        graph_data: GraphData,
+        data_plot_num: int,
+):
+    """
+    This function converts data in an Excel worksheet 'cell' into a decimal and adds it to the list of values on an axis.
+
+    Basic error handling prevents cells that are not
+    """
+
+    try:
+        axis_list.append(float(cell.value))
+    except (TypeError, ValueError):
+        if not cell.value or not cell.value.strip():
+            print(f"An empty data cell was selected for graphing in graph '{graph_data.graph_title}'")
+            print(f"The empty cell is in data plot '{data_plot_num + 1}'")
+            print("Please validate all selected cells contain data in the format of a number or decimal.")
+            print("This is a critical error. Exiting script.")
+            sys.exit(0)
+        else:
+            try:
+                axis_list.append(locale.atof(cell.value.replace(',', '.')))
+            except (TypeError, ValueError):
+                print(f"A data cell containing invalid data was selected for graphing in graph '{graph_data.graph_title}'")
+                print(f"The invalid data cell is in data plot '{data_plot_num + 1}'")
+                print(f"Invalid data: {cell.value}")
+                print("Please validate all selected cells contain data in the format of a number or decimal.")
+                print("This is a critical error. Exiting script.")
+                sys.exit(0)
+
+
+
 def read_graph_axes(
         sheet: Worksheet,
-        graph_data: GraphData
+        graph_data: GraphData,
 ):
     """Read data for all graph axes and their errors if defined
 
@@ -82,40 +116,29 @@ def read_graph_axes(
     :param graph_data: The information used to create one graph.
     :return: void
     """
-    for data_plot in graph_data.data_sets:
+
+    for data_plot_num, data_plot in enumerate(graph_data.data_sets):
         data_plot.x_axis = []
         for row in range(data_plot.x_rows[0], data_plot.x_rows[1] + 1):
             cell = sheet.cell(row=row, column=data_plot.x_column)
-            try:
-                data_plot.x_axis.append(float(cell.value))
-            except ValueError:
-                data_plot.x_axis.append(locale.atof(cell.value.replace(',', '.')))
+            append_worksheet_cell(cell, data_plot.x_axis, graph_data, data_plot_num)
 
         data_plot.y_axis = []
         for row in range(data_plot.y_rows[0], data_plot.y_rows[1] + 1):
             cell = sheet.cell(row=row, column=data_plot.y_column)
-            try:
-                data_plot.y_axis.append(float(cell.value))
-            except ValueError:
-                data_plot.y_axis.append(locale.atof(cell.value.replace(',', '.')))
+            append_worksheet_cell(cell, data_plot.y_axis, graph_data, data_plot_num)
 
         if data_plot.xerr_column and data_plot.xerr_rows is not None:
             data_plot.xerr_axis = []
             for row in range(data_plot.xerr_rows[0], data_plot.xerr_rows[1] + 1):
                 cell = sheet.cell(row=row, column=data_plot.xerr_column)
-                try:
-                    data_plot.xerr_axis.append(float(cell.value))
-                except ValueError:
-                    data_plot.xerr_axis.append(locale.atof(cell.value.replace(',', '.')))
+                append_worksheet_cell(cell, data_plot.xerr_axis, graph_data, data_plot_num)
 
         if data_plot.yerr_column and data_plot.yerr_rows is not None:
             data_plot.yerr_axis = []
             for row in range(data_plot.yerr_rows[0], data_plot.yerr_rows[1] + 1):
                 cell = sheet.cell(row=row, column=data_plot.yerr_column)
-                try:
-                    data_plot.yerr_axis.append(float(cell.value))
-                except ValueError:
-                    data_plot.yerr_axis.append(locale.atof(cell.value.replace(',', '.')))
+                append_worksheet_cell(cell, data_plot.yerr_axis, graph_data, data_plot_num)
 
 
 def create_graph(
